@@ -1,5 +1,7 @@
 import json
 import Document
+import re 
+import pandas as pd
 
 class Corpus:
     def __init__(self, nom, authors={}, id2doc={}):
@@ -37,8 +39,8 @@ class Corpus:
 
     def load(self, fichier): #TODO peut etre à modif avec les classes filles de document
         with open(fichier, "r", encoding="utf-8") as f:
-            data = json.load(fichier)
-            self/nom = data["nom"]
+            data = json.load(f)
+            self.nom = data["nom"]
             self.id2doc = {
                 identifiant: Document.Document(**champs)
                 for identifiant, champs in data["id2doc"].items()
@@ -46,6 +48,29 @@ class Corpus:
             self.authors = {} #pas de dico d'auteurs sauvegardés dans le fichier
             self.ndoc = len(self.id2doc)
             self.naut = len(self.authors)#pas de taille
+
+    def search(self, motif):
+        passages = []
+        for doc in self.id2doc.values():
+            if re.search(rf"\b{motif}\b", doc.texte, re.IGNORECASE):
+                passages.append(doc)
+        return passages
+
+    def concorde(self, motif, taille_contexte):
+        contexte_gauche = ""
+        contexte_droit = ""
+        for doc in self.id2doc.values():
+            for match in re.finditer(rf"\b{motif}\b", doc.texte, re.IGNORECASE):
+                start = max(0, match.start() - taille_contexte)
+                end = min(len(doc.texte), match.end() + taille_contexte)
+                contexte_gauche = doc.texte[start:match.start()]
+                contexte_droit = doc.texte[match.end():end]
+                df = pd.DataFrame({
+                    "Contexte gauche": [contexte_gauche],
+                    "Motif": [motif],
+                    "Contexte droit": [contexte_droit]
+                })
+        return df
 
 
 def singleton(cls):

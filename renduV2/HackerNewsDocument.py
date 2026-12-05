@@ -1,3 +1,5 @@
+import re
+
 import Document
 
 class HackerNewsDocument(Document.Document):
@@ -32,6 +34,17 @@ class HackerNewsDocument(Document.Document):
         sortie += f"Nombre de points : {self.points}"
         return sortie
 
+    def supprimer_balises(self, chaine):
+        chaine_sans_balises = re.sub(r'<[^>]*>', ' ', chaine) #commence par < puis n'importe quoi qui n'est pas une > et une >, le tout remplacé par un espace
+        return chaine_sans_balises
+
+    def nettoyer_texte(self, chaine):
+        chaine_sans_balises = self.supprimer_balises(chaine)
+        chaine_sans_retours_ligne = re.sub(r'\n', ' ', chaine_sans_balises) #remplace les retours à la ligne (\n) par un espace
+        chaine_minuscules = chaine_sans_retours_ligne.lower()
+        return chaine_minuscules
+
+        
 class Animal:
     type_animal = "animal"
     def __init__(self, nom, poids, age):
