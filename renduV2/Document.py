@@ -9,5 +9,5 @@ class Document:
 
     def __str__(self):
         sortie = f"{self.titre} de {self.auteur}"
-        sortie += {self.texte}
+        sortie += f"\n{self.texte}"
         return sortie
