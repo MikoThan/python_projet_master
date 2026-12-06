@@ -4,15 +4,15 @@ from Corpus import Corpus
 if __name__ == "__main__":
     d1 = Document(
         "Climate change report",
-        "Alice",
         "2026-01-01",
+        "Alice",
         "https://example.com/1",
         "<p>Climate change is a major issue. Read <a href='https://x.com'>more</a> about climate!</p>"
     )
     d2 = Document(
         "Ocean warming",
-        "Bob",
         "2026-01-02",
+        "Bob",
         "https://example.com/2",
         "Ocean warming affects climate patterns and precipitation extremes."
     )
