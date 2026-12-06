@@ -17,8 +17,8 @@ class Corpus:
 
     def __repr__(self):
         dico_trie = self.tri_dico()
-        for document in dico_trie.values():
-            print(f"{document.date} - {document.titre}")
+        lignes = [f"{document.date} - {document.titre}" for document in dico_trie.values()]
+        return "\n".join(lignes)
 
     def save(self): #TODO peut etre à modif avec les classes filles de document
         data = {
@@ -57,20 +57,51 @@ class Corpus:
         return passages
 
     def concorde(self, motif, taille_contexte):
-        contexte_gauche = ""
-        contexte_droit = ""
+        resultats = []
         for doc in self.id2doc.values():
             for match in re.finditer(rf"\b{motif}\b", doc.texte, re.IGNORECASE):
                 start = max(0, match.start() - taille_contexte)
                 end = min(len(doc.texte), match.end() + taille_contexte)
-                contexte_gauche = doc.texte[start:match.start()]
-                contexte_droit = doc.texte[match.end():end]
-                df = pd.DataFrame({
-                    "Contexte gauche": [contexte_gauche],
-                    "Motif": [motif],
-                    "Contexte droit": [contexte_droit]
+                resultats.append({
+                    "Contexte gauche": doc.texte[start:match.start()],
+                    "Motif": match.group(),
+                    "Contexte droit": doc.texte[match.end():end]
                 })
-        return df
+        return pd.DataFrame(resultats, columns=["Contexte gauche", "Motif", "Contexte droit"])
+
+    def supprimer_balises(self, chaine):
+        return re.sub(r"<[^>]*>", " ", chaine)
+
+    def nettoyer_texte(self, chaine):
+        chaine = self.supprimer_balises(chaine)
+        chaine = re.sub(r"\n", " ", chaine)
+        chaine = chaine.lower()
+        chaine = re.sub(r"[^\w\s]", " ", chaine)
+        chaine = re.sub(r"\d+", " ", chaine)
+        chaine = re.sub(r"\s+", " ", chaine).strip()
+        return chaine
+
+    def stats(self, n=10):
+        tf = {}
+        df = {}
+        for doc in self.id2doc.values():
+            mots = self.nettoyer_texte(doc.texte).split()
+            for mot in mots:
+                tf[mot] = tf.get(mot, 0) + 1
+            for mot in set(mots):
+                df[mot] = df.get(mot, 0) + 1
+
+        freq = pd.DataFrame({
+            "mot": list(tf.keys()),
+            "term_frequency": list(tf.values()),
+            "document_frequency": [df[mot] for mot in tf.keys()]
+        })
+        freq = freq.sort_values(by="term_frequency", ascending=False).reset_index(drop=True)
+
+        print(f"Nombre de mots différents dans le corpus : {len(freq)}")
+        print(f"\nLes {n} mots les plus fréquents :")
+        print(freq.head(n).to_string(index=False))
+        return freq
 
 
 def singleton(cls):
